@@ -9,3 +9,11 @@ output "queue_url" {
 output "queue_arn" {
   value = aws_sqs_queue.queue.arn
 }
+
+output "function_name" {
+  value = aws_lambda_function.fn.function_name
+}
+
+output "function_url" {
+  value = aws_lambda_function_url.url.function_url
+}
