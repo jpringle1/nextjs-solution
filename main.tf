@@ -1,3 +1,12 @@
+locals {
+  function_name = "convert-img-to-webp"
+  website_bucket_name = "pringle-website-bucket"
+  website_tags = {
+    "Project" = "PringleSolution"
+    "Owner"   = "Joe Pringle"
+  }
+}
+
 # sns and sqs
 
 resource "aws_sqs_queue" "queue" {
@@ -41,9 +50,6 @@ resource "aws_sqs_queue_policy" "queue_policy" {
 
 # lambda // TODO: scramble the below data
 
-locals {
-  function_name = "convert-img-to-webp"
-}
 
 data "archive_file" "lambda_zip" {
   type        = "zip"
@@ -82,4 +88,70 @@ resource "aws_lambda_function" "fn" {
 resource "aws_lambda_function_url" "url" {
   function_name      = aws_lambda_function.fn.function_name
   authorization_type = "NONE"
+}
+
+#### s3 static website
+
+resource "aws_s3_bucket" "s3_bucket" {
+  bucket = local.website_bucket_name
+  tags   = local.website_tags
+}
+
+resource "aws_s3_bucket_website_configuration" "s3_bucket" {
+  bucket = aws_s3_bucket.s3_bucket.id
+
+  index_document {
+    suffix = "index.html"
+  }
+
+  error_document {
+    key = "error.html"
+  }
+
+}
+
+resource "aws_s3_bucket_acl" "s3_bucket" {
+  bucket = aws_s3_bucket.s3_bucket.id
+  acl    = "public-read"
+}
+
+resource "aws_s3_bucket_policy" "s3_bucket" {
+  bucket = aws_s3_bucket.s3_bucket.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "PublicReadGetObject"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource = [
+          aws_s3_bucket.s3_bucket.arn,
+          "${aws_s3_bucket.s3_bucket.arn}/*",
+        ]
+      },
+    ]
+  })
+}
+
+resource "aws_s3_object" "object_www" {
+  depends_on   = [aws_s3_bucket.s3_bucket]
+  for_each     = fileset("${path.root}", "*.html")
+  bucket       = local.website_bucket_name
+  key          = basename(each.value)
+  source       = each.value
+  etag         = filemd5("${each.value}")
+  content_type = "text/html"
+  acl          = "public-read"
+}
+
+resource "aws_s3_object" "object_assets" {
+  depends_on = [aws_s3_bucket.s3_bucket]
+  for_each   = fileset(path.module, "assets/*")
+  bucket     = local.website_bucket_name
+  key        = each.value
+  source     = each.value
+  etag       = filemd5("${each.value}")
+  acl        = "public-read"
 }
