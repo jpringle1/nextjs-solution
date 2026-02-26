@@ -1,4 +1,7 @@
-# start local
+$planFile = "tfplan"
+
+# check localstack is running
+# start localstack if not running
 $containerRunning = docker ps --filter "name=localstack" --filter "status=running" -q
 
 if (-not $containerRunning)
@@ -12,8 +15,17 @@ docker run -d `
   localstack/localstack
 }
 
-# Upload a file to 'upload-bucket'
-awslocal s3 cp "C:\Users\joe.pringle\Downloads\NextjsProjects\pringle-solution\resources\test-file-input.md" s3://uploads-bucket/
+# run `terraform format` on solution
+terraform fmt
 
-# List all files in 'gallery-bucket'
-awslocal s3 ls s3://gallery-bucket/
+# plan and apply the terraform deployment
+$planFile = "tfplan"
+terraform plan -out=$planFile
+terraform apply $planFile
+
+# print bucket names
+$galleryArn = terraform output gallery_arn
+$uploadsArn = terraform output uploads_arn
+
+Write-Output "gallery arn is ${galleryArn}"
+Write-Output "uploads arn is ${uploadsArn}"
