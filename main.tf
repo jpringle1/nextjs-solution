@@ -1,5 +1,5 @@
 locals {
-  function_name = "convert-img-to-webp"
+  function_name       = "convert-img-to-webp"
   website_bucket_name = "pringle-website-bucket"
   bucket_name_uploads = "uploads-bucket"
   bucket_name_gallery = "gallery-bucket"
@@ -33,10 +33,13 @@ resource "aws_lambda_function" "lambdaFunction" {
   role          = aws_iam_role.lambda_exec.arn
   runtime       = "python3.12"
   handler       = "lambda_function.lambda_handler"
+  filename = aws_s3_bucket.s3_bucket_uploads.bucket
+  s3_key = "lambda-code.zip"
 
   # filename         = data.archive_file.lambda_zip.output_path //not sure what to do with these. they are vestigial from when the lambda saved to a file. i dont think i'd need these now
   # source_code_hash = data.archive_file.lambda_zip.output_base64sha256
 }
+
 
 #Policies and roles -------------------------
 data "aws_iam_policy_document" "sqs_allow_sns" {
