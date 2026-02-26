@@ -1,24 +1,19 @@
-import json
+import boto3
 
 def lambda_handler(event, context):
-    # Works with Lambda Function URL (event['body'] is typically a JSON string)
-    body = event.get("body") or "{}"
-    if isinstance(body, str):
-        try:
-            payload = json.loads(body)
-        except json.JSONDecodeError:
-            payload = {}
-    elif isinstance(body, dict):
-        payload = body
-    else:
-        payload = {}
+    s3 = boto3.client('s3')
+    bucket_name = "gallery-bucket"
+    file_key = "test.md"
+    file_content = "This is a test file created by Lambda."
 
-    num1 = int(payload.get("num1", 0))
-    num2 = int(payload.get("num2", 0))
-    result = num1 * num2
+    s3.put_object(
+        Bucket=bucket_name,
+        Key=file_key,
+        Body=file_content.encode("utf-8"),
+        ContentType="text/markdown"
+    )
 
     return {
         "statusCode": 200,
-        "headers": {"content-type": "text/plain"},
-        "body": f"The product of {num1} and {num2} is {result}",
+        "body": f"File {file_key} created in bucket {bucket_name}."
     }
